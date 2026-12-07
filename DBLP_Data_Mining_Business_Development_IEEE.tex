@@ -1,0 +1,357 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{url}
+\usepackage{balance}
+\usepackage{microtype}
+
+\graphicspath{{figures/}}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.08}
+\hyphenation{DBLP biblio-graphic cross-domain re-searcher}
+
+\begin{document}
+
+\title{Mining DBLP Research Patterns for Business Development: A Transactional Data Mining Approach to Revenue Opportunity Discovery}
+
+\author{\IEEEauthorblockN{[Team Name and Author Names]}
+\IEEEauthorblockA{IF4041 Data Mining Project\\
+Department / Study Program (to be completed), Institut Teknologi Bandung\\
+Bandung, Indonesia\\
+Email: to be completed}}
+
+\maketitle
+
+\begin{abstract}
+This project investigates how bibliographic research records can support business development by identifying emerging technology combinations and cross-domain research patterns. A selected set of 373,436 DBLP article and inproceedings records from 2015--2025 was parsed and mapped to ten research domains. A 34-category regular-expression lexicon was applied to publication titles, after which four transactional databases were constructed: paper-topic/context (T1), researcher-era skill profiles (T2), researcher-era venue profiles (T3), and venue-year rising-topic patterns (T4). Frequent itemset mining and association-rule analysis were used to identify co-occurring topics, researcher skill combinations, venue bridges, and topics increasing together. The analytical outputs were translated into two proposed business alternatives: an Emerging-Tech Bundle Academy for corporate training and certification, and a Cross-Domain Talent and Partnership Intelligence service. A 20,000-run Monte Carlo model and a weighted decision matrix were used to compare the alternatives under stated assumptions. The current model assigns weighted scores of 4.69/5 to Alternative A and 4.07/5 to Alternative B, favoring Alternative A for initial validation. This recommendation is provisional. Topic overlap, imputed historical support in some growth ratios, author-name ambiguity, incomplete external indicators, and unvalidated commercial assumptions limit the strength of the conclusions. The analysis is therefore best treated as a mechanism for generating and prioritizing business hypotheses, followed by customer and pilot validation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+DBLP, data mining, frequent pattern mining, association rules, emerging patterns, business development, research analytics, Monte Carlo simulation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+The project assignment asks the team to act as a business development unit and propose two revenue-generating alternatives supported by data analytics within a short management decision cycle [1]. The team began from the premise that research publications can provide indirect signals of technological development. Topics that appear together, increase in prevalence, or connect research communities may point to knowledge areas that could be translated into products, corporate training, research and development (R\&D) services, or partnership discovery.
+
+The analytical question is therefore not simply which research topics are popular. It is how publication patterns can be transformed into evidence that helps management decide which business opportunity should be tested first. The notebook adopts a working scenario in which the company is an Indonesian business-to-business (B2B) technology-solutions and training provider. This company profile is an analytical assumption introduced by the project team; it is not specified in the assignment brief.
+
+The report develops two alternatives from the DBLP analysis. Alternative A, Emerging-Tech Bundle Academy, packages combinations of emerging technical competencies into corporate training and certification programs. Alternative B, Cross-Domain Talent and Partnership Intelligence, uses researcher publication footprints and venue connections to help organizations discover expertise and research communities relevant to R\&D. The decision horizon is a proposed 90-day pilot, not immediate full-scale commercialization.
+
+The principal contributions of the work are: 1) construction of four transaction designs from one bibliographic source to address distinct business questions; 2) application of frequent pattern mining to topic, researcher, venue, and venue-year data; and 3) translation of the patterns into two business alternatives that can be compared through a transparent, assumption-based decision model.
+
+\section{Data Sources and Scope}
+\subsection{DBLP Records}
+The notebook retrieves the DBLP XML data and its document type definition, then parses article and inproceedings records incrementally using an XML streaming approach. The selected publication period is 2015--2025 inclusive. Records are retained when their venue identifiers match a curated list of conferences and journals mapped to ten research domains. Duplicate records are removed using the DBLP key [2].
+
+The resulting dataset contains 373,436 selected records. The largest represented domains are AI and Machine Learning (90,640 records), Computer Vision and Multimedia (56,392), Data Mining and Web (44,777), and NLP and Bahasa (39,083). The analysis covers a selected venue set and should not be interpreted as a complete census of all global research output in these domains. The configured venue list also includes at least one venue code, \texttt{tpami}, for which no matching records were found in the parsed output.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{01_eda_overview.png}
+\caption{Exploratory overview exported by the project notebook: publication volume by year and domain, the 15 most represented venues, and average author count by domain. The figure retains the original labels generated by the notebook.}
+\label{fig:eda}
+\end{figure*}
+
+Fig.~\ref{fig:eda} shows an increase in selected publication volume over the analysis period. This trend is descriptive of the selected venues. It may reflect changes in venue coverage, publication volume, or research activity, and therefore should not be interpreted as a direct measure of technology adoption or commercial demand.
+
+\subsection{External Context Data}
+The notebook attempts to retrieve three World Bank indicators for Indonesia, Malaysia, Singapore, Thailand, and Vietnam over 2015--2024: R\&D expenditure as a percentage of GDP (GB.XPD.RSDV.GD.ZS), researchers per million population (SP.POP.SCIE.RD.P6), and scientific and technical journal articles (IP.JRN.ARTC.SC) [2], [5]. The R\&D expenditure request timed out. The exported visualization therefore contains only researcher density and journal-article counts. The code selects the latest non-null observation for each country within the requested period, but the exported chart does not show the selected year for each country.
+
+\section{Methodology}
+\subsection{Title-Based Topic Extraction}
+A lexicon of 34 topic categories is applied to publication titles using case-insensitive regular expressions. Categories include LLM and Generative AI, Diffusion Models, Transformer and Attention, Graph Learning, Federated Learning, Privacy, Reinforcement Learning, Explainable AI, Computer Vision, Medical and Healthcare, IoT and Edge Computing, Cybersecurity, Natural Language Processing (NLP), Multimodal, Self-supervised and Few-shot Learning, and Efficiency and Compression.
+
+The extraction is multi-label: a publication can receive more than one topic. This enables topic co-occurrence analysis but introduces dependence on the design of the dictionary. In particular, the LLM and Generative AI expression and the NLP expression both include language-model terminology. The resulting overlap can contribute to an observed LLM--NLP association even when the underlying paper title does not represent two independent concepts. Topic labels should therefore be treated as dictionary-derived indicators rather than manually validated classifications.
+
+\subsection{Transactional Database Construction}
+Frequent pattern mining requires records to be represented as transactions, each containing a set of items. The unit of a transaction determines the meaning of the patterns. Four transaction databases are constructed as summarized in Table~\ref{tab:transactions}.
+
+\begin{table*}[t]
+\caption{Transactional Databases and Their Business Interpretation}
+\label{tab:transactions}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{p{0.05\textwidth}r p{0.18\textwidth}X X}
+\toprule
+\textbf{ID} & \textbf{Count} & \textbf{Transaction unit} & \textbf{Items in a transaction} & \textbf{Business question}\\
+\midrule
+T1 & 208,543 & One paper & Detected topics, assigned domain, three-year era, author-team-size bucket, and venue type. & Which topics co-occur, and how are they associated with publication context?\\
+T2 & 135,604 & One researcher-name string in one era & Set of detected topics across that name's papers in the era; groups require at least two papers and two topics. & Which combinations of expertise appear in the same researcher-era profile?\\
+T3 & 202,666 & One researcher-name string in one era & Set of selected venues where the same name appears; groups require at least two papers and two venues. & Which venues and assigned research domains are connected by recurring author-name footprints?\\
+T4 & 473 & One venue in one year & Topics whose publication count rises relative to the preceding available year. & Which topics are increasing together within the same venue-year?\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+For T1, each publication with at least one detected topic forms a transaction containing its topic labels and contextual items. T2 aggregates topic labels by author-name string and era. T3 aggregates venue labels using the same author-name and era grouping. T4 first counts papers by venue, topic, and year; a topic is marked as rising when its current-year count is at least five and at least 1.3 times its count in the preceding available year.
+
+A transaction is an analytical construction, not a direct observation of a purchase, customer, research collaboration, employment relationship, or business opportunity. Consequently, frequent patterns indicate co-occurrence in the selected bibliographic data; they do not establish causality or willingness to pay.
+
+\subsection{Frequent Itemsets and Association Rules}
+Transactions are converted into sparse one-hot matrices. The notebook applies FP-Growth with a maximum itemset length of three. Apriori is also benchmarked on a 40,000-transaction T1 sample. For a transaction database with $N$ transactions, the support of itemset $X$ is
+\begin{equation}
+\operatorname{supp}(X)=\frac{1}{N}\sum_{i=1}^{N}\mathbb{1}(X\subseteq T_i),
+\label{eq:support}
+\end{equation}
+where $T_i$ is transaction $i$. For an association rule $X\rightarrow Y$, confidence and lift are
+\begin{equation}
+\operatorname{conf}(X\rightarrow Y)=\frac{\operatorname{supp}(X\cup Y)}{\operatorname{supp}(X)},
+\label{eq:confidence}
+\end{equation}
+\begin{equation}
+\operatorname{lift}(X\rightarrow Y)=\frac{\operatorname{conf}(X\rightarrow Y)}{\operatorname{supp}(Y)}.
+\label{eq:lift}
+\end{equation}
+Leverage is also calculated. Closed and maximal itemsets are used to summarize redundant frequent patterns. The new-era lift-like quantity used in the emerging-pattern table is defined as $L_n(X)=s_n(X)/\prod_{i\in X}s_n(\{i\})$; it reduces to the usual lift for a two-item set and measures multi-item co-occurrence relative to singleton independence for longer sets. The association-rule formulation follows the standard framework in [6], while FP-Growth is based on the frequent-pattern-tree approach in [7]. The principal T1 run uses minimum support 0.01, minimum confidence 0.30, minimum lift 1.2, and a maximum itemset length of three. T2 uses minimum support 0.01, T3 uses 0.002, and T4 uses 0.03. T4 rules are filtered at minimum confidence 0.40 and lift 1.1 [2].
+
+\subsection{Emerging Pattern Comparison}
+The notebook compares the full three-year periods 2017--2019 (old era) and 2023--2025 (new era). Candidate itemsets are mined separately in each era. The emerging-pattern function calculates a new-to-old support ratio. However, when a candidate itemset is not present in the old-era frequent-itemset output, the notebook substitutes half the old-era minimum-support threshold for its historical support. The implemented denominator is therefore
+\begin{equation}
+\widetilde{s}_{o}(X)=\begin{cases}
+s_o(X), & X\in F_o,\\
+\theta_o/2, & X\notin F_o,
+\end{cases}
+\label{eq:impute}
+\end{equation}
+where $F_o$ is the set of old-era frequent itemsets and $\theta_o$ is the old-era minimum-support threshold. The reported growth is
+\begin{equation}
+G(X)=\frac{s_n(X)}{\widetilde{s}_o(X)}.
+\label{eq:growth}
+\end{equation}
+Thus, values based on the substituted denominator are not exact observed growth rates. The composite ranking score combines normalized log growth, new-era support, and a new-era lift quantity. For the T1 emerging-bundle output, the minimum new-era occurrence count is 30.
+
+\section{Analytical Results}
+\subsection{Topic Coverage and T1 Associations}
+The title lexicon assigns at least one topic to 55.8\% of the 373,436 selected papers, while 18.6\% receive at least two topics. Approximately 44.2\% of selected papers remain unclassified by the current lexicon. T1 contains 208,543 transactions. In the recorded mining run, 602 frequent itemsets and 301 association rules are generated.
+
+Three topic-to-topic rules remain after the notebook's confidence and lift filters. The strongest is LLM and Generative AI $\rightarrow$ NLP, with support 0.0333, confidence 0.4062, and lift 3.7682. The reverse rule has the same support and lift, with confidence 0.3092. Multimodal $\rightarrow$ Computer Vision has support 0.0170, confidence 0.3572, and lift 1.5595. These are co-occurrence patterns, and the overlap in the LLM and NLP keyword definitions should be considered when interpreting the first association.
+
+\subsection{Emerging Topic Bundles: Evidence for Alternative A}
+Table~\ref{tab:bundles} presents five leading bundles from the new-era T1 analysis. LLM and Generative AI with NLP has the largest new-era count (6,830 papers). Federated Learning with Privacy has a lower count (377) but a higher new-era lift (5.04). The three-topic combination of Computer Vision, Multimodal, and NLP has 1,267 papers and a new-era lift of 2.99.
+
+\begin{table*}[t]
+\caption{Selected T1 Emerging Topic Bundles (2023--2025)}
+\label{tab:bundles}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{X r r r r}
+\toprule
+\textbf{Topic bundle} & \textbf{New-era count} & \textbf{New support} & \textbf{New lift} & \textbf{Reported growth}\\
+\midrule
+LLM and Generative AI + NLP & 6,830 & 0.1559 & 2.34 & 311.9$\times$\textsuperscript{*}\\
+Federated Learning + Privacy & 377 & 0.0086 & 5.04 & 7.33$\times$\\
+Computer Vision + LLM and Generative AI & 1,648 & 0.0376 & 0.45 & 75.3$\times$\textsuperscript{*}\\
+Computer Vision + Multimodal + NLP & 1,267 & 0.0289 & 2.99 & 7.89$\times$\\
+LLM and Generative AI + Multimodal & 1,273 & 0.0291 & 0.88 & 58.1$\times$\textsuperscript{*}\\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\begin{minipage}{0.96\textwidth}\footnotesize \textsuperscript{*}The old-era itemset was not found in the old frequent-itemset list; the denominator was imputed as half the old minimum-support threshold. These ratios are not exact observed growth rates.\end{minipage}
+\end{table*}
+
+Fig.~\ref{fig:emerging} visualizes the candidate bundles ranked by the notebook's composite score. Since that score includes the growth term, imputed historical supports can also influence the ranking order. The new-era counts and lifts provide additional information, but the current output should not be used to claim that a bundle's market demand has increased by the reported growth multiple.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_emerging_bundles_en.png}
+\caption{Top-ranked emerging topic bundles. Bars show new-era paper counts; annotations show new-era lift. Some historical supports are below the mining threshold and imputed, as indicated in Table~\ref{tab:bundles}.}
+\label{fig:emerging}
+\end{figure*}
+
+\subsection{T2 Researcher-Era Skill Profiles}
+T2 contains 135,604 researcher-era transactions across the full period. The old-era comparison includes 18,209 qualifying profiles, while the new-era comparison includes 74,622. A qualifying profile contains publications from at least two papers and at least two detected topics under the same author-name string within an era.
+
+The most frequent 2023--2025 profile is LLM and Generative AI + NLP, with 22,069 researcher-era profiles. Other leading combinations include Computer Vision + LLM and Generative AI (16,466), Efficiency and Compression + LLM and Generative AI (13,204), and LLM and Generative AI + Self-supervised and Few-shot (12,744). These patterns may help prioritize multidisciplinary curricula or identify expertise areas for further investigation. They do not represent verified individual skill assessments.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_researcher_skills_en.png}
+\caption{Most frequent multi-topic researcher-era profiles in 2023--2025.}
+\label{fig:skills}
+\end{figure}
+
+\subsection{T3 Venue Affinity and Cross-Domain Bridges}
+T3 contains 202,666 researcher-era transactions across the full analysis period. The qualifying multi-venue transactions number 34,520 in 2017--2019 and 95,582 in 2023--2025. The notebook identifies 876 cross-domain venue pairs with at least 30 new-era researcher-era occurrences. In 2023--2025, 69.8\% of qualifying multi-venue researcher-era transactions span at least two assigned research domains.
+
+The largest reported new-era venue-pair count is CVPR + NeurIPS (10,273 researcher-era profiles). Other large combinations include EMNLP + NeurIPS (7,419), ACL + NeurIPS (7,124), EMNLP + ICLR (5,742), and ACL + ICLR (5,455). The ICLR + IEEE TDSC pair has 709 researcher-era profiles; its reported 37.1$\times$ growth is based on an imputed old-era support value.
+
+The domain aggregation in Fig.~\ref{fig:bridges} sums venue-pair counts. A researcher-era profile associated with multiple venue pairs can therefore be counted more than once. In addition, author-name strings are not persistent person identifiers: homonyms may be merged, and name variants may be split. T3 is consequently a discovery layer for possible cross-domain expertise, not a validated list of collaborators or available experts.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{fig_domain_bridges_en.png}
+\caption{Aggregated cross-domain venue-pair counts for 2023--2025. Values sum qualifying venue-pair counts and may count a researcher-era profile in more than one pair.}
+\label{fig:bridges}
+\end{figure*}
+
+\subsection{T4 Topics Rising Together}
+T4 contains 473 venue-year transactions with at least two rising topics. The rising condition requires a current-year count of at least five and at least 1.3 times the count in the preceding available year. The leading rules include Cybersecurity + LLM $\rightarrow$ AI for Software Engineering (support 0.0317, confidence 0.4167, lift 4.81); Diffusion Models + Privacy $\rightarrow$ Federated Learning (0.0486, 0.7931, 4.41); and Explainable AI + Privacy $\rightarrow$ Education Analytics (0.0317, 0.4286, 4.41).
+
+T4 provides an additional way to identify combinations of topics whose counts rise in the same venue-year. However, the current trigger uses raw counts and does not normalize by total venue-year output. A topic may therefore be classified as rising partly because the venue publishes more papers overall. These results should be treated as exploratory signals and tested using normalized topic shares and alternative thresholds.
+
+\subsection{Indonesian Research-Capacity Context}
+The World Bank output returned 395.3 researchers per million population for Indonesia, compared with 1,218.3 for Malaysia, 8,781.7 for Singapore, 1,592.0 for Thailand, and 836.1 for Vietnam. The journal-article indicator returned 38,992 for Indonesia, 23,690.9 for Malaysia, 11,893.6 for Singapore, 16,656.2 for Thailand, and 10,644.5 for Vietnam. These are the latest non-null values retrieved per country within 2015--2024 by the notebook. Since the selected observation years are not displayed and the journal-article indicator is an absolute count, direct country comparisons require caution. The indicators offer background context on research capacity, not evidence of buyer demand.
+
+\section{Business Alternatives}
+\subsection{Alternative A: Emerging-Tech Bundle Academy}
+Alternative A proposes corporate training and certification programs built around combinations of technical topics identified in T1 and T2. Potential learning pathways include: 1) LLM and Generative AI with NLP, 2) Federated Learning with Privacy, and 3) Computer Vision with Multimodal methods. The proposed value proposition is to help companies develop workforce capabilities in related, emerging technology areas rather than purchasing isolated courses.
+
+The revenue model assumes a target-account pool, customer conversion, participants per client, fee per participant, annual cohort frequency, and a ramp factor. This alternative has a relatively direct validation path through customer interviews, a paid workshop, or a limited corporate training cohort.
+
+\subsection{Alternative B: Cross-Domain Talent and Partnership Intelligence}
+Alternative B proposes a subscription service that helps organizations discover researcher expertise and cross-domain research-community connections. A possible product could include researcher publication profiles, topic and venue footprints, domain maps, and curated introductions. The notebook also considers event sponsorship as an additional revenue stream.
+
+Potential users include corporate R\&D teams, research institutions, innovation offices, and event organizers. The current DBLP dataset does not include verified institutional affiliations, employment status, contact information, or willingness to collaborate. Alternative B would therefore require additional data enrichment, author entity resolution, a clear data-use basis, and appropriate privacy and outreach controls before it could function as a complete talent or partnership service.
+
+\begin{table}[t]
+\caption{Comparison of the Proposed Business Alternatives}
+\label{tab:alternatives}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{p{0.26\columnwidth}XX}
+\toprule
+\textbf{Dimension} & \textbf{Alternative A} & \textbf{Alternative B}\\
+\midrule
+Offering & Training and certification cohorts & Research/talent intelligence subscription and sponsored events\\
+Customer value & Build workforce capability in selected technology bundles & Discover expertise and cross-domain research communities\\
+DBLP evidence & T1 emerging bundles and T2 skill profiles & T3 venue patterns and domain bridges\\
+Core capability & Curriculum, instructors, corporate sales, delivery & Data engineering, entity resolution, enrichment, analytics, partnership sales\\
+Fast validation & Paid workshop or training cohort & Prototype report tested with R\&D buyers\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Financial Scenario Analysis}
+\subsection{Model Structure and Assumptions}
+The notebook uses two clipped research-derived indices to scale the commercial scenarios. For Alternative A, the median growth of the five leading emerging bundles is capped at 10 before applying a logarithmic transformation. For Alternative B, the bridge share is compared with a benchmark value of 0.25. Both resulting indices are clipped to the interval [0.5, 1.5]. In the recorded run, both indices reach the upper bound of 1.5. These indices are not empirically calibrated to customer conversion and should not be interpreted as measured market demand.
+
+For Alternative A, the revenue model is
+\begin{equation}
+R_A=N_A c_A I_A p_A q_A h_A r_A,
+\label{eq:revA}
+\end{equation}
+where $N_A$ is the target-account count, $c_A$ is conversion, $I_A$ is the research-derived index, $p_A$ is participants per client, $q_A$ is the fee per participant, $h_A$ is annual cohorts, and $r_A$ is the ramp factor. For Alternative B, the model is
+\begin{equation}
+R_B=N_B c_B I_B a_B r_B+s_B v_B r_B,
+\label{eq:revB}
+\end{equation}
+where $a_B$ is annual revenue per subscription account, $s_B$ is the number of sponsored events, and $v_B$ is sponsorship revenue per event. For both alternatives, profit is calculated as revenue after variable costs less fixed costs:
+\begin{equation}
+\Pi_j=R_j(1-vc_j)-FC_j,\quad j\in\{A,B\},
+\label{eq:profit}
+\end{equation}
+where $vc_j$ is the variable-cost ratio and $FC_j$ is fixed cost.
+
+The model uses triangular distributions for uncertain inputs and fixed target-account counts. The assumed target pools are 400 accounts for A and 600 for B. For A, the most-likely conversion is 5\%, 30 participants per client, Rp5 million per participant, two cohorts per year, and Rp900 million fixed cost. For B, the most-likely conversion is 7\%, annual revenue per account is Rp120 million, three sponsored events at Rp300 million each, and Rp1.4 billion fixed cost. The complete ranges are in the notebook [2]. No actual sales, CRM, customer interview, or delivery-cost records were used to validate these assumptions.
+
+\subsection{Monte Carlo Results}
+The notebook runs 20,000 simulations. The recorded results are summarized in Table~\ref{tab:montecarlo}. Alternative A has the higher average revenue and average profit under the specified assumptions. Alternative B has a higher aggregate profit margin. Conversion is the strongest positive rank-correlated input for both alternatives; participants per client and annual cohort frequency are also influential for A, while annual revenue per account is influential for B.
+
+\begin{table*}[t]
+\caption{Monte Carlo Scenario Results (12-Month Horizon)}
+\label{tab:montecarlo}
+\centering
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+\textbf{Metric} & \textbf{Alternative A} & \textbf{Alternative B}\\
+\midrule
+Average revenue & Rp 8.54 billion & Rp 5.72 billion\\
+Revenue, P10--P90 & Rp 3.90--14.29 billion & Rp 3.35--8.52 billion\\
+Average profit & Rp 2.87 billion & Rp 2.13 billion\\
+Profit, P10 / P50 / P90 & Rp 0.75 / 2.49 / 5.53 billion & Rp 0.56 / 1.94 / 3.97 billion\\
+Probability of loss & 1.21\% & 2.15\%\\
+Aggregate profit margin & 33.65\% & 37.17\%\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+These values describe the output distribution generated by the notebook's assumptions; they are not company results, forecasts based on observed customers, or commitments. The model does not explicitly represent all possible effects of acquisition cost, customer churn, renewal, discounts, procurement delay, or every operational expense. The estimates should therefore be used to identify sensitive assumptions and plan validation, not to make an investment or scaling decision.
+
+\section{Weighted Decision Analysis}
+The notebook compares the alternatives using five criteria: revenue potential (30\%), strength of data evidence (20\%), financial risk (20\%), time-to-market (15\%), and capability alignment (15\%). Revenue and risk scores are derived from the simulation, evidence scores are based on the clipped research index, and time-to-market and capability-alignment scores are team judgments.
+
+\begin{table}[t]
+\caption{Weighted Decision Matrix}
+\label{tab:decision}
+\centering
+\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Criterion} & \textbf{Weight} & \textbf{A} & \textbf{B}\\
+\midrule
+Revenue potential & 0.30 & 5.00 & 3.96\\
+Data-evidence strength & 0.20 & 5.00 & 5.00\\
+Financial risk & 0.20 & 4.95 & 4.91\\
+Time-to-market & 0.15 & 4.00 & 3.00\\
+Capability alignment & 0.15 & 4.00 & 3.00\\
+\midrule
+Weighted total & 1.00 & 4.69 & 4.07\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The notebook reports that A wins under 100\% of 5,000 randomized weight vectors. This result is mathematically implied by the current fixed scores: A scores at least as high as B on every criterion and strictly higher on four of the five criteria. As a result, changing only positive criterion weights cannot make B win. The 100\% outcome is not independent evidence that the recommendation is robust to uncertainty in the financial model, data quality, or subjective scores.
+
+The notebook calculates model break-even conversion at approximately 1.7\% for A and 2.8\% for B. It applies a 20\% safety factor to obtain provisional pilot triggers of 2.1\% and 3.4\%, respectively. These thresholds must be operationally defined with an explicit conversion numerator, denominator, and observation window before they can be used as pilot KPIs.
+
+The provisional decision is to prioritize Alternative A for initial validation because it has a shorter path from the current topic evidence to a paid training offer and leads the existing decision matrix. Alternative B should remain a smaller discovery experiment, particularly with selected corporate R\&D or research-institution buyers. This recommendation is conditional and does not establish that A is commercially superior in the market.
+
+\section{Limitations and Required Improvements}
+Several limitations affect the interpretation of the current results.
+\begin{enumerate}
+\item \textit{Overlapping topic definitions:} the LLM and NLP keyword expressions both include language-model phrases. Other broad terms can also overlap. This can inflate topic co-occurrence. The lexicon should be refined and evaluated against a manually reviewed sample, with classification precision and coverage reported.
+\item \textit{Imputed historical support:} when an itemset is absent from the old frequent-itemset output, its support is replaced with half the old minimum-support threshold. Ratios such as 311.9$\times$ are therefore not exact growth rates. Exact old-era support should be computed directly for every new-era candidate, regardless of whether the candidate passes the old mining threshold.
+\item \textit{Title-only extraction:} titles do not always contain all methods or application details, and keywords may be ambiguous without abstracts. Abstract or keyword enrichment and domain-expert review would improve topic validity.
+\item \textit{Author-name aggregation:} T2 and T3 group records by author-name strings rather than verified persistent author identifiers. Homonyms may be merged and name variants may be split. Entity resolution and manual checks are needed before researcher-level claims are made.
+\item \textit{T3 interpretation:} appearing in multiple venues does not imply co-authorship, institutional affiliation, employment, availability, or willingness to collaborate. Additional affiliation and collaboration information is needed for a partnership product.
+\item \textit{T4 normalization:} raw counts are used to determine rising topics. Changes in total venue output can therefore affect the result. Topic shares or rates should be analyzed alongside counts, with threshold sensitivity tests.
+\item \textit{External indicators:} the R\&D expenditure request timed out; the selected observation years are not shown in the exported chart; and journal-article counts are absolute rather than population-normalized.
+\item \textit{Demand index saturation:} both research-derived indices reach the upper clipping value of 1.5 and receive the same maximum evidence score. The indices are not calibrated against actual customer demand or conversion.
+\item \textit{Financial assumptions:} target-account counts, conversion, pricing, cohort frequency, sponsorship, ramp, and cost assumptions are not supported by company sales or finance records. They require buyer interviews, market benchmarks, pilot quotations, and cost validation.
+\item \textit{Weight sensitivity:} the reported 100\% win rate follows from A's dominance under the fixed scores. Sensitivity analysis should vary score uncertainty and underlying commercial inputs, not only criterion weights.
+\end{enumerate}
+
+The benchmark also challenges the choice of FP-Growth for the recorded T1 sample. On 40,000 transactions, Apriori and FP-Growth return the same itemset counts at support thresholds 0.05, 0.02, and 0.01 (107, 315, and 605, respectively). Apriori is faster in the recorded run: approximately 0.31, 0.66, and 1.31 seconds, compared with 12.22, 38.86, and 79.27 seconds for FP-Growth. These timings are environment-specific, but the current experiment does not support an unqualified claim that FP-Growth is faster for this workload. Algorithm choice should be revisited using representative samples of each transaction database.
+
+\section{Validation Plan}
+A staged 90-day plan is proposed to convert the current analytical opportunity into a testable commercial decision.
+\begin{enumerate}
+\item \textit{Weeks 1--2: repair and validate analytics.} Refine the topic dictionary, calculate exact old/new support, review leading bundles, audit venue mapping and author-name grouping, and normalize T4 trends. The gate is a reproducible set of validated topic bundles with clearly stated uncertainty.
+\item \textit{Weeks 2--4: validate the customer problem.} Interview HR and learning-and-development buyers about priority skills, training formats, budgets, and procurement lead times. Interview prospective R\&D buyers about the need for cross-domain intelligence. The gate is documented buyer needs and credible willingness-to-pay evidence.
+\item \textit{Weeks 4--6: build the minimum offer.} Design one or two training modules from validated bundles, prepare the syllabus and assessment, identify instructors, and produce a costed corporate offer. The gate is a costed pilot proposal and at least one credible paid-pilot opportunity.
+\item \textit{Weeks 7--10: run a paid pilot.} Deliver a limited cohort and track qualified leads, proposals, paid conversion, enrolment, attendance, satisfaction, delivery cost, and contribution margin. These observations replace assumed funnel and unit-economics inputs.
+\item \textit{Weeks 11--13: review and decide.} Compare observed results with break-even requirements, revise pricing or customer segment as needed, and decide whether to continue, redesign, or stop. Alternative B can be tested in parallel through a narrow prototype report for a small number of R\&D buyers.
+\end{enumerate}
+
+For Alternative A, essential measures include qualified target accounts, discovery meetings, proposals issued, paid conversion, realized price per participant, learner completion, assessment performance, repeat-cohort interest, delivery cost, customer acquisition cost, sales cycle, cash collection, and cohort contribution margin. For Alternative B, the team should test whether the product changes a real R\&D decision, which external data buyers require, and whether they would pay for recurring access.
+
+\balance
+\section{Conclusion}
+This project demonstrates a way to transform selected DBLP publication records into four transactional databases that address different business questions. T1 reveals title-derived topic co-occurrence and emerging bundles; T2 summarizes researcher-era topic profiles; T3 identifies venue footprints shared by author-name strings across domains; and T4 identifies topics whose counts rise together within the same venue-year. These analyses provide a structured source of business hypotheses from research activity.
+
+Two business concepts are proposed. Emerging-Tech Bundle Academy has the clearest immediate route from topic combinations to a testable paid training offer. Cross-Domain Talent and Partnership Intelligence may offer longer-term value, but requires author identity resolution, institutional enrichment, and direct commercial validation. Under the notebook's present assumptions, the decision matrix favors Alternative A for the initial pilot. That recommendation should remain provisional until the topic measurement, historical support, customer-demand evidence, and financial inputs are validated. The project should be treated as an opportunity-discovery and prioritization exercise rather than proof of market demand or profitability.
+
+\section*{Acknowledgment}
+This report is based on the IF4041 Project 2 assignment brief, the team's DBLP analysis notebook, and the exported analytical results supplied for the project. The authors should replace the author and affiliation placeholders before submission.
+
+\begin{thebibliography}{00}
+\bibitem{brief} IF4041, ``Project 2 (UAS): Data Mining for Business Development,'' course assignment brief and team brainstorming notes, 2026.
+\bibitem{notebook} Project Team, ``DBLP Data Mining Business Development,'' Jupyter Notebook, course project material, Dec. 2026.
+\bibitem{outputs} Project Team, ``hasil\_analisis\_dblp.zip: Exported figures, CSV tables, and decision brief,'' course project outputs, Dec. 2026.
+\bibitem{dblp} DBLP, ``DBLP computer science bibliography: XML data dump,'' [Online]. Available: \url{https://dblp.org/xml/}. Accessed: Dec. 6, 2026.
+\bibitem{worldbank} World Bank, ``World Development Indicators API,'' [Online]. Available: \url{https://api.worldbank.org/v2/}. Accessed: Dec. 6, 2026.
+\bibitem{agrawal} R. Agrawal, T. Imieli\'nski, and A. Swami, ``Mining association rules between sets of items in large databases,'' in \emph{Proc. ACM SIGMOD Int. Conf. Management of Data}, Washington, DC, USA, 1993, pp. 207--216.
+\bibitem{han} J. Han, J. Pei, and Y. Yin, ``Mining frequent patterns without candidate generation,'' in \emph{Proc. ACM SIGMOD Int. Conf. Management of Data}, Dallas, TX, USA, 2000, pp. 1--12.
+\end{thebibliography}
+
+\end{document}
